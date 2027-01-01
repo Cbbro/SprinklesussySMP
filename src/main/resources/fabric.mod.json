@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "sprinklesmp",
+  "version": "1.0.0",
+  "name": "Sprinkle SMP",
+  "description": "Server-side economy SMP: homes, TPA, auctions, orders, bounties, teams and more.",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.sprinklesmp.SprinkleSmp"] },
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "26.3", "java": ">=25", "fabric-api": "*" }
+}
