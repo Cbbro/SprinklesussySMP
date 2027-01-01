@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
@@ -66,6 +67,7 @@ public final class Store {
 
     public static void give(ServerPlayer p, ItemStack stack) {
         p.getInventory().add(stack);
-        if (!stack.isEmpty()) p.drop(stack, false);
+        // Inventory full: leave the rest at their feet.
+        if (!stack.isEmpty()) p.level().addFreshEntity(new ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), stack.copy()));
     }
 }
