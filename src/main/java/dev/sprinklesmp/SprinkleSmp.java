@@ -28,6 +28,7 @@ public class SprinkleSmp implements ModInitializer {
     @Override
     public void onInitialize() {
         CommandRegistrationCallback.EVENT.register((d, access, env) -> ModCommands.register(d));
+        SpawnerBlocks.register();
         ServerLifecycleEvents.SERVER_STARTED.register(Store::load);
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> Store.save());
 
@@ -35,6 +36,7 @@ public class SprinkleSmp implements ModInitializer {
             ServerPlayer p = handler.player;
             Store.eco.profile(p.getUUID()).name = p.getName().getString();
             tell(p, "Welcome to Sprinkle SMP! Type /menu to start.");
+            Sidebar.show(p);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             // Logging out mid-fight counts as dying.
@@ -79,9 +81,11 @@ public class SprinkleSmp implements ModInitializer {
             if (++ticks % 20 != 0) return;
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 var s = Store.eco.profile(p.getUUID());
-                if (++s.playSeconds % 60 == 0) s.shards++;
+                if (++s.playSeconds % 60 == 0) s.shards += 10;
+                Sidebar.update(p);
             }
             if (ticks % 200 == 0) {
+                SpawnerBlocks.cleanUp();
                 Store.eco.expire(System.currentTimeMillis());
                 Store.save();
             }

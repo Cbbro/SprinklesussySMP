@@ -141,8 +141,8 @@ public final class Economy {
         Data.Profile p = profile(id);
         if (now - p.lastDaily < 20L * 60 * 60 * 1000) return 0;
         p.lastDaily = now;
-        add(id, 1000);
-        p.shards += 5;
-        return 1000;
+        add(id, 25_000);
+        p.shards += 100;
+        return 25_000;
     }
 }

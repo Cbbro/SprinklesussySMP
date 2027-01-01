@@ -1,7 +1,11 @@
 package dev.sprinklesmp;
 
 import dev.sprinklesmp.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -11,19 +15,65 @@ import java.util.*;
 public final class Market {
     private static String name(UUID id) { return Store.eco.profile(id).name; }
 
-    public static void shop(ServerPlayer p, boolean shards) {
+    public static void shop(ServerPlayer p) {
         List<Menu.Button> list = new ArrayList<>();
-        (shards ? Prices.SHARD_SHOP : Prices.SHOP).forEach((id, price) -> list.add(Menu.button(
-            new ItemStack(Store.item(id)), null, () -> {
+        String[][] tabs = {{"Blocks", "grass_block"}, {"Gear", "diamond_sword"}, {"Food", "cooked_beef"}, {"Everything else", "ender_pearl"}};
+        for (String[] t : tabs)
+            list.add(Menu.button(new ItemStack(Store.item("minecraft:" + t[1])), t[0], () -> browse(p, t[0], "")));
+        Menu.open(p, "Shop", list, 0);
+    }
+
+    private static String category(Item item) {
+        ItemStack s = new ItemStack(item);
+        if (s.isDamageableItem()) return "Gear";
+        if (s.has(DataComponents.FOOD)) return "Food";
+        return item instanceof BlockItem ? "Blocks" : "Everything else";
+    }
+
+    public static void browse(ServerPlayer p, String tab, String search) {
+        List<Menu.Button> list = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            String id = Store.id(item);
+            long price = Prices.buy(id, item instanceof BlockItem);
+            if (price < 0 || !id.contains(search.toLowerCase(Locale.ROOT).replace(' ', '_'))) continue;
+            if (!tab.isEmpty() && !category(item).equals(tab)) continue;
+            list.add(Menu.button(new ItemStack(item), null, () -> amounts(p, item, price), Economy.money(price) + " each"));
+        }
+        Menu.open(p, tab.isEmpty() ? "Shop search" : tab, list, 0);
+    }
+
+    private static void amounts(ServerPlayer p, Item item, long price) {
+        List<Menu.Button> list = new ArrayList<>();
+        int max = new ItemStack(item).getMaxStackSize();
+        for (int n : new int[] {1, 16, 64}) {
+            if (n > max) continue;
+            list.add(Menu.button(new ItemStack(item, n), null, () -> {
+                if (Store.eco.take(p.getUUID(), price * n)) Store.give(p, new ItemStack(item, n));
+                else SprinkleSmp.tell(p, "Not enough money.");
+                amounts(p, item, price);
+            }, "Buy " + n + " for " + Economy.money(price * n)));
+        }
+        if (Enchants.canEnchant(new ItemStack(item)))
+            list.add(Menu.button(new ItemStack(Items.ENCHANTED_BOOK), "Add enchants",
+                () -> Enchants.shop(p, new ItemStack(item), price)));
+        list.add(Menu.button(new ItemStack(Items.ARROW), "Back to shop", () -> shop(p)));
+        Menu.open(p, "Buy", list, 0);
+    }
+
+    public static void shardShop(ServerPlayer p) {
+        List<Menu.Button> list = new ArrayList<>();
+        for (Spawners.Type t : Spawners.TYPES) {
+            list.add(Menu.button(SpawnerBlocks.item(t, 1), null, () -> {
                 var prof = Store.eco.profile(p.getUUID());
-                if (shards) {
-                    if (prof.shards < price) { SprinkleSmp.tell(p, "Not enough shards."); return; }
-                    prof.shards -= price;
-                } else if (!Store.eco.take(p.getUUID(), price)) { SprinkleSmp.tell(p, "Not enough money."); return; }
-                Store.give(p, new ItemStack(Store.item(id)));
-                shop(p, shards);
-            }, "Buy 1 for " + (shards ? price + " shards" : Economy.money(price)))));
-        Menu.open(p, shards ? "Shard Shop" : "Shop", list, 0);
+                if (prof.shards < t.shards()) SprinkleSmp.tell(p, "You need " + t.shards() + " shards.");
+                else {
+                    prof.shards -= t.shards();
+                    Store.give(p, SpawnerBlocks.item(t, 1));
+                }
+                shardShop(p);
+            }, t.shards() + " shards", "Makes " + Economy.money(t.perMinute()) + " per minute", "Stacks up to 64"));
+        }
+        Menu.open(p, "Spawner Shop", list, 0);
     }
 
     public static void sell(ServerPlayer p, boolean all) {

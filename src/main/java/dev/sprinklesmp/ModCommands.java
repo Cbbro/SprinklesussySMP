@@ -74,10 +74,13 @@ final class ModCommands {
                 + s.playSeconds / 3600 + "h " + s.playSeconds / 60 % 60 + "m | Bounty " + Economy.money(s.bounty));
         }));
         d.register(simple("daily", p -> tell(p, Store.eco.daily(p.getUUID(), System.currentTimeMillis()) > 0
-            ? "Daily reward: $1,000 and 5 shards." : "Come back later (every 20 hours).")));
+            ? "Daily reward: $25,000 and 100 shards." : "Come back later (every 20 hours).")));
 
-        d.register(simple("shop", p -> Market.shop(p, false)));
-        d.register(simple("shardshop", p -> Market.shop(p, true)));
+        d.register(lit("shop").executes(run((p, c) -> Market.shop(p)))
+            .then(Commands.argument("text", StringArgumentType.greedyString())
+                .executes(run((p, c) -> Market.browse(p, "", str(c, "text"))))));
+        d.register(simple("enchants", Enchants::held));
+        d.register(simple("shardshop", Market::shardShop));
         d.register(lit("sell").executes(run((p, c) -> Market.sell(p, false)))
             .then(lit("all").executes(run((p, c) -> Market.sell(p, true)))));
         d.register(simple("worth", p -> {
@@ -127,8 +130,9 @@ final class ModCommands {
 
     private static void menu(ServerPlayer p) {
         List<Menu.Button> b = new ArrayList<>();
-        b.add(Menu.button(new ItemStack(Items.EMERALD), "Shop", () -> Market.shop(p, false)));
-        b.add(Menu.button(new ItemStack(Items.AMETHYST_SHARD), "Shard Shop", () -> Market.shop(p, true)));
+        b.add(Menu.button(new ItemStack(Items.EMERALD), "Shop", () -> Market.shop(p)));
+        b.add(Menu.button(new ItemStack(Items.AMETHYST_SHARD), "Spawner Shop", () -> Market.shardShop(p)));
+        b.add(Menu.button(new ItemStack(Items.ENCHANTED_BOOK), "Enchant held item", () -> Enchants.held(p)));
         b.add(Menu.button(new ItemStack(Items.GOLD_INGOT), "Auction House", () -> Market.auction(p, "")));
         b.add(Menu.button(new ItemStack(Items.WRITABLE_BOOK), "Orders", () -> Market.orders(p)));
         b.add(Menu.button(new ItemStack(Items.CHEST), "Claims", () -> Market.claim(p)));

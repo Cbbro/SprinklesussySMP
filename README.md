@@ -22,7 +22,7 @@ Data is saved to `sprinklesmp.json` in the world folder. Back it up.
 | Area | Commands |
 |---|---|
 | Money | /bal /pay /baltop /daily /sell [all] /worth |
-| Shops | /shop /shardshop (1 shard per minute online) |
+| Shops | /shop [search] (nearly every item), /shardshop (spawners, 10 shards per minute online), /enchants |
 | Auction | /ah, /ah sell <price>, /ah search <item> |
 | Orders | /orders, /orders create <amount> <priceEach> (hold the item), /claim |
 | Homes | /sethome /home /homes /delhome (5 max) |
@@ -30,4 +30,4 @@ Data is saved to `sprinklesmp.json` in the world folder. Back it up.
 | PvP | /bounty <player> <amount> /stats /killtop, 15s combat tag |
 | Teams | /team create, invite, join, leave, home, sethome, pvp, chat |
 
-Prices are in `core/Prices.java`.
+Prices are in `core/Prices.java`, spawners in `core/Spawners.java`.
